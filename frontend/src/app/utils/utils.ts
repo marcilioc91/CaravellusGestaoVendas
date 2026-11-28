@@ -200,3 +200,21 @@ export function secoesDoFiltro(grupos: GrupoCategoria[], selecionado: GrupoCateg
   if (!selecionado) return [];
   return selecionado === grupos[0] ? grupos.slice(1) : [selecionado];
 }
+
+/**
+ * Busca por nome dentro das seções: ignora acentos e maiúsculas e aceita palavras em qualquer
+ * ordem ("coca lata" acha "Coca-Cola Lata 350ml"). Seções sem resultado somem; busca vazia não filtra.
+ */
+export function buscarNasSecoes(secoes: GrupoCategoria[], busca: string): GrupoCategoria[] {
+  const termos = normalizarTexto(busca).split(/\s+/).filter(t => t);
+  if (termos.length === 0) return secoes;
+  return secoes
+    .map(s => ({
+      nome: s.nome,
+      produtos: s.produtos.filter(p => {
+        const nome = normalizarTexto(p.nome);
+        return termos.every(t => nome.includes(t));
+      }),
+    }))
+    .filter(s => s.produtos.length > 0);
+}

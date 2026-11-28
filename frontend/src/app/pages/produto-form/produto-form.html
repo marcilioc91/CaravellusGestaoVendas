@@ -25,6 +25,18 @@
     </mat-select>
   </mat-form-field>
 
+  <mat-form-field class="busca-produto" title="Alt+B">
+    <mat-label>Buscar produto</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input #campoBusca matInput [(ngModel)]="buscaProduto" placeholder="Digite o nome do produto"
+      (keydown.escape)="aoTeclarEscBusca($event)" autocomplete="off">
+    @if (buscaProduto) {
+    <button matSuffix mat-icon-button (click)="limparBusca()" title="Limpar busca">
+      <mat-icon>close</mat-icon>
+    </button>
+    }
+  </mat-form-field>
+
   @for (secao of secoesVisiveis(); track secao.nome) {
   <section class="secao-categoria">
     <h4 class="secao-titulo">
@@ -91,6 +103,8 @@
       <tr mat-row *matRowDef="let row; columns: colunas;"></tr>
     </table>
   </section>
+  } @empty {
+  <p class="sem-dados">Nenhum produto encontrado para "{{ buscaProduto }}".</p>
   }
   }
 </div>

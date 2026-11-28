@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, HostListener, Inject, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, Inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +15,7 @@ import { Categoria } from '../../models/categoria';
 import { Produto } from '../../models/produto';
 import { CategoriaService } from '../../services/categoria.service';
 import { ProdutoService } from '../../services/produto.service';
-import { agruparPorCategoria, GrupoCategoria, reduzirImagem, secoesDoFiltro } from '../../utils/utils';
+import { agruparPorCategoria, buscarNasSecoes, GrupoCategoria, reduzirImagem, secoesDoFiltro } from '../../utils/utils';
 import { ConfirmDialog } from '../clientes/clientes';
 import { ValorMonetarioDirective } from '../../shared/valor-monetario/valor-monetario.directive';
 import { ehAtalhoAlt } from '../../shared/atalho-teclado';
@@ -115,6 +115,7 @@ export class ProdutoFormDialog implements OnDestroy {
     MatCheckboxModule,
     MatDialogModule,
     MatFormFieldModule,
+    MatInputModule,
     MatSelectModule,
     FormsModule,
     RouterLink,
@@ -128,6 +129,8 @@ export class ProdutoForm implements OnInit {
   /** Mesmo agrupamento da tela de vendas: filtro "Todas" ou uma categoria, uma seção por categoria */
   grupos: GrupoCategoria[] = [];
   grupoSelecionado: GrupoCategoria | null = null;
+  buscaProduto = '';
+  @ViewChild('campoBusca') campoBusca?: ElementRef<HTMLInputElement>;
   /** A categoria já aparece no título da seção, por isso não há coluna para ela */
   colunas = ['semEstoque', 'imagem', 'nome', 'preco', 'estoque', 'acoes'];
 
@@ -139,12 +142,18 @@ export class ProdutoForm implements OnInit {
     private cdr: ChangeDetectorRef
   ) { }
 
-  /** Atalho da tela: Alt+N = Novo Produto (não vale com um diálogo aberto) */
+  /** Atalhos da tela: Alt+N = Novo Produto, Alt+B = Buscar produto (não valem com um diálogo aberto) */
   @HostListener('document:keydown', ['$event'])
   aoTeclar(event: KeyboardEvent) {
-    if (this.dialog.openDialogs.length > 0 || !ehAtalhoAlt(event, 'N')) return;
-    event.preventDefault();
-    this.abrirFormulario();
+    if (this.dialog.openDialogs.length > 0) return;
+    if (ehAtalhoAlt(event, 'N')) {
+      event.preventDefault();
+      this.abrirFormulario();
+    } else if (ehAtalhoAlt(event, 'B')) {
+      event.preventDefault();
+      this.campoBusca?.nativeElement.focus();
+      this.campoBusca?.nativeElement.select();
+    }
   }
 
   ngOnInit() {
@@ -169,8 +178,21 @@ export class ProdutoForm implements OnInit {
     });
   }
 
+  /** Filtro de categoria e, dentro dele, a busca pelo nome */
   secoesVisiveis(): GrupoCategoria[] {
-    return secoesDoFiltro(this.grupos, this.grupoSelecionado);
+    return buscarNasSecoes(secoesDoFiltro(this.grupos, this.grupoSelecionado), this.buscaProduto);
+  }
+
+  limparBusca() {
+    this.buscaProduto = '';
+    this.campoBusca?.nativeElement.focus();
+  }
+
+  /** Esc no campo de busca com texto: só limpa a busca (preventDefault impede o Esc global de sair da tela) */
+  aoTeclarEscBusca(event: Event) {
+    if (!this.buscaProduto) return;
+    event.preventDefault();
+    this.limparBusca();
   }
 
   abrirFormulario() {

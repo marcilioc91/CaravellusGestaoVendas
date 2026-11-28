@@ -17,7 +17,7 @@ import { ProdutoService } from '../../services/produto.service';
 import { VendaService } from '../../services/venda.service';
 import { ClienteService } from '../../services/cliente.service';
 import { AuthService } from '../../services/auth.service';
-import { formatarTelefone, normalizarTexto, agruparPorCategoria, GrupoCategoria, secoesDoFiltro } from '../../utils/utils';
+import { formatarTelefone, normalizarTexto, agruparPorCategoria, GrupoCategoria, secoesDoFiltro, buscarNasSecoes } from '../../utils/utils';
 import { Footer } from '../../footer/footer';
 import { ValorMonetarioDirective } from '../../shared/valor-monetario/valor-monetario.directive';
 import { ehAtalhoAlt } from '../../shared/atalho-teclado';
@@ -150,6 +150,7 @@ export class Vendas implements OnInit, AfterViewInit {
   produtos: Produto[] = [];
   grupos: GrupoCategoria[] = [];
   grupoSelecionado: GrupoCategoria | null = null;
+  buscaProduto = '';
   clientes: Cliente[] = [];
   filteredClientes: Cliente[] = [];
   carrinho: ItemCarrinho[] = [];
@@ -157,6 +158,7 @@ export class Vendas implements OnInit, AfterViewInit {
   clienteSearchText = '';
   @ViewChild('campoCliente') campoCliente?: ElementRef<HTMLInputElement>;
   @ViewChild('selectCategoria') selectCategoria?: MatSelect;
+  @ViewChild('campoBusca') campoBusca?: ElementRef<HTMLInputElement>;
   carregando = true;
 
   colunasCarrinho = ['produto', 'preco', 'quantidade', 'subtotal', 'acoes'];
@@ -192,7 +194,7 @@ export class Vendas implements OnInit, AfterViewInit {
   }
 
   /**
-   * Atalhos da tela: Alt+C = Categoria, Alt+V = Ver carrinho.
+   * Atalhos da tela: Alt+C = Categoria, Alt+B = Buscar produto, Alt+V = Ver carrinho.
    * Com um diálogo aberto (ex.: o carrinho) não valem; o carrinho tem os atalhos dele.
    */
   @HostListener('document:keydown', ['$event'])
@@ -201,15 +203,31 @@ export class Vendas implements OnInit, AfterViewInit {
     if (ehAtalhoAlt(event, 'C')) {
       event.preventDefault();
       abrirLista(this.selectCategoria);
+    } else if (ehAtalhoAlt(event, 'B')) {
+      event.preventDefault();
+      this.campoBusca?.nativeElement.focus();
+      this.campoBusca?.nativeElement.select();
     } else if (ehAtalhoAlt(event, 'V')) {
       event.preventDefault();
       this.abrirCarrinho();
     }
   }
 
-  /** "Todas": uma seção por categoria; categoria escolhida no filtro: só a seção dela */
+  /** "Todas": uma seção por categoria; categoria escolhida no filtro: só a seção dela. A busca filtra pelo nome */
   secoesVisiveis(): GrupoCategoria[] {
-    return secoesDoFiltro(this.grupos, this.grupoSelecionado);
+    return buscarNasSecoes(secoesDoFiltro(this.grupos, this.grupoSelecionado), this.buscaProduto);
+  }
+
+  limparBusca() {
+    this.buscaProduto = '';
+    this.campoBusca?.nativeElement.focus();
+  }
+
+  /** Esc no campo de busca com texto: só limpa a busca (preventDefault impede o Esc global de sair da tela) */
+  aoTeclarEscBusca(event: Event) {
+    if (!this.buscaProduto) return;
+    event.preventDefault();
+    this.limparBusca();
   }
 
   filtrarClientes(valor: string) {
@@ -306,6 +324,7 @@ export class Vendas implements OnInit, AfterViewInit {
     this.clienteSelecionado = null;
     this.clienteSearchText = '';
     this.filteredClientes = this.clientes;
+    this.buscaProduto = '';
     this.carregarProdutos();
     this.focarCliente();
   }
